@@ -1,0 +1,78 @@
+DOCUMENTAÇÃO - PUBLICANDO O GLPI NA INTERNET (HOSTINGER)
+
+Objetivo: Publicar o GLPI utilizando um domínio hospedado na Hostinger.
+
+## Se tiver como root não precisa do sudo ##
+
+1.
+Validação do IP Público
+Certifique-se de que o servidor (seja VPS, Bare Metal ou instâncias na nuvem como AWS, Azure e Google Cloud) possui um IP público válido. Para que a configuração funcione corretamente, o endereço deve cumprir as seguintes condições:
+
+Ser um IP estático (fixo).
+Estar com às portas 80 e 443 liberadas.
+
+Caso você esteja mais ou menos nesse mesmo contexto e ainda assim não saiba o seu IP, execute o seguinte comando no terminal:
+
+curl ifconfig.me
+
+(Nota pessoal: Eu, por exemplo, estou em um ambiente local, mas tenho um IP público válido. Então, preciso fazer um NAT para a minha infraestrutura local ou configurar um mapeamento 1:1. Além disso, preciso liberar essas portas no meu Ubuntu, que por padrão usa o UFW — embora possa usar Iptables ou até nenhum. Lembre-se de que também pode ser necessário liberar essas portas no seu firewall de borda).
+
+2.
+Acesso ao Painel
+No hPanel da Hostinger, acesse: Domínios > DNS Zone Editor.
+
+3.
+Registro A para Subdomínio
+
+Tipo: A
+Nome: glpi
+Valor: SEU_IP_PUBLICO
+
+4.
+Registro A para Domínio Principal
+
+Tipo: A
+Nome: @
+Valor: SEU_IP_PUBLICO
+
+5.
+CNAME Opcional
+
+Tipo: CNAME
+Nome: suporte
+Destino: glpi.seudominio.com
+
+6.
+Propagação
+Aguarde o tempo de propagação do DNS e realize um teste utilizando o comando nslookup.
+
+7.
+Configuração do Apache
+(Observação: Se você já tiver seguido o passo a passo de instalação do GLPI e inserido o seu domínio, esta parte não será necessária. Se você fez os procedimentos anteriores, mas não adicionou o domínio, basta adicioná-lo agora, reiniciar o serviço executando os comandos abaixo e pular direto para o passo 9).
+
+No terminal, digite o comando abaixo como root para abrir o arquivo e adicione o seu domínio logo à frente de ServerName:
+nano /etc/apache2/sites-available/glpi.conf
+
+O arquivo deve conter as linhas:
+
+ServerName glpi.seudominio.com
+DocumentRoot /var/www/glpi/public
+
+Em seguida, ative as configurações e reinicie o serviço:
+
+sudo a2ensite glpi.conf
+sudo a2enmod rewrite
+sudo a2dissite 000-default.conf
+sudo systemctl restart apache2
+
+8.
+Configuração do HTTPS (SSL)
+Instale o Certbot e gere o certificado para o seu domínio:
+
+sudo apt install certbot python3-certbot-apache -y
+sudo certbot --apache -d glpi.seudominio.com
+sudo certbot renew --dry-run
+
+9.
+Teste de Acesso
+Abra o navegador e valide o acesso através do endereço: https://glpi.seudominio.com
